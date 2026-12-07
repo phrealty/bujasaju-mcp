@@ -1,0 +1,33 @@
+# smithery.yaml — manifest for Smithery-style directories
+#
+# Status (2026-12): Smithery shut down its self-serve hosting, API, CLI and
+# accounts on 2026-10-31 and is now a curated directory of MCP servers. There is
+# no publish form to submit this file to at the moment. It is kept because
+# directory crawlers read repository metadata, and because the format is the
+# de-facto shape for "stdio + config schema" listings.
+#
+# The key is optional on purpose: without it the server still starts and answers
+# tools/list; a call then returns the API's own 401 with a link to the free key.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      bujasajuApiKey:
+        type: string
+        title: BujaSaju API key
+        description: >-
+          Free 20-call key (email only, no card, 7 days):
+          https://bujasaju.net/en/api-personality.html#sandbox — or a paid key
+          from the same page ($19 / 30 days). Sent as BUJASAJU_API_KEY.
+        default: ""
+  commandFunction: |-
+    (config) => ({
+      command: "python",
+      args: ["server.py"],
+      env: {
+        ...(config.bujasajuApiKey ? { BUJASAJU_API_KEY: config.bujasajuApiKey } : {}),
+      },
+    })
+  exampleConfig:
+    bujasajuApiKey: "bsaju_your_key_here"

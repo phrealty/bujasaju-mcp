@@ -1,0 +1,154 @@
+"""Tests for the MCP surface: tool list, schemas, and tool calls."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+
+import pytest
+
+from bujasaju_mcp import server as server_module
+from bujasaju_mcp.client import BujasajuError
+from bujasaju_mcp.server import INSTRUCTIONS, mcp
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+def list_tools():
+    return run(mcp.list_tools())
+
+
+def call(name: str, arguments: dict):
+    return run(mcp.call_tool(name, arguments))
+
+
+def test_tools_are_registered():
+    tools = {tool.name: tool for tool in list_tools()}
+    assert set(tools) == {"analyze_personality", "get_api_usage", "list_api_plans"}
+    for tool in tools.values():
+        assert tool.description and len(tool.description) > 20
+
+
+def test_analyze_schema_matches_the_api():
+    tool = {t.name: t for t in list_tools()}["analyze_personality"]
+    schema = tool.inputSchema
+    assert schema["required"] == ["name", "birth_date", "gender", "requirements"]
+    properties = schema["properties"]
+    assert set(properties) == {
+        "name", "birth_date", "gender", "requirements",
+        "birth_time", "birth_city", "calendar", "lang",
+    }
+    assert "api_key" not in properties, "the key must come from the environment, not the tool call"
+    assert properties["calendar"]["default"] == "solar"
+    assert properties["lang"]["default"] == "en"
+    assert all(prop.get("description") for prop in properties.values())
+
+
+def test_instructions_state_what_is_deterministic():
+    assert "deterministic" in INSTRUCTIONS
+    assert "reference only" in INSTRUCTIONS
+    assert "api-personality.html#sandbox" in INSTRUCTIONS
+
+
+class FakeClient:
+    def __init__(self, *, error: Exception | None = None):
+        self.error = error
+        self.calls: list[tuple[str, dict]] = []
+
+    def _maybe_raise(self):
+        if self.error:
+            raise self.error
+
+    def analyze(self, **kwargs):
+        self.calls.append(("analyze", kwargs))
+        self._maybe_raise()
+        return {"status": "success", "data": {"saju_basics": {"umyang": "양"}}, "credits_used": 500}
+
+    def usage(self):
+        self.calls.append(("usage", {}))
+        self._maybe_raise()
+        return {"status": "ok", "calls_remaining": 19}
+
+    def plans(self):
+        self.calls.append(("plans", {}))
+        self._maybe_raise()
+        return {"status": "ok", "plans": []}
+
+
+@pytest.fixture()
+def fake(monkeypatch):
+    def install(**kwargs) -> FakeClient:
+        client = FakeClient(**kwargs)
+        monkeypatch.setattr(server_module, "_client", client)
+        return client
+
+    yield install
+    monkeypatch.setattr(server_module, "_client", None)
+
+
+def test_analyze_tool_passes_arguments_through(fake):
+    client = fake()
+    content, structured = call(
+        "analyze_personality",
+        {
+            "name": "Hong Gil-dong",
+            "birth_date": "1990-03-15",
+            "gender": "male",
+            "requirements": "spending habits",
+            "birth_time": "14:30",
+            "birth_city": "Seoul",
+        },
+    )
+    assert client.calls[0][0] == "analyze"
+    kwargs = client.calls[0][1]
+    assert kwargs["birth_time"] == "14:30"
+    assert kwargs["birth_city"] == "Seoul"
+    assert structured["status"] == "success"
+    assert "양" in content[0].text
+
+
+def test_analyze_tool_reports_api_errors_as_tool_errors(fake):
+    fake(error=BujasajuError("No key.", code="missing_api_key", hint="https://x/sandbox"))
+    with pytest.raises(Exception) as info:
+        call(
+            "analyze_personality",
+            {"name": "A", "birth_date": "1990-03-15", "gender": "male", "requirements": "x"},
+        )
+    assert "missing_api_key" in str(info.value)
+
+
+def test_usage_and_plans_tools(fake):
+    client = fake()
+    _, usage = call("get_api_usage", {})
+    _, plans = call("list_api_plans", {})
+    assert usage["calls_remaining"] == 19
+    assert plans["plans"] == []
+    assert [name for name, _ in client.calls] == ["usage", "plans"]
+
+
+def test_bad_arguments_raise_tool_error(monkeypatch):
+    import httpx
+
+    from bujasaju_mcp.client import BujasajuClient
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    client = BujasajuClient(
+        api_key="bsaju_" + "0" * 32,
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})),
+    )
+    monkeypatch.setattr(server_module, "_client", client)
+    with pytest.raises(ToolError) as info:
+        call(
+            "analyze_personality",
+            {"name": "A", "birth_date": "15/03/1990", "gender": "male", "requirements": "x"},
+        )
+    assert "birth_date" in str(info.value)
+
+
+def test_structured_content_is_json_serialisable(fake):
+    fake()
+    content, structured = call("get_api_usage", {})
+    json.dumps(structured)
+    assert json.loads(content[0].text) == structured

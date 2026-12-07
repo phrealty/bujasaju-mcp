@@ -1,0 +1,78 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bujasaju-mcp"
+version = "0.1.0"
+description = "MCP server for the BujaSaju personality API — deterministic temperament profiles (five elements, yin/yang, day master and twelve-animal group) as JSON for AI agents and CRM."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "BujaSaju", email = "bujasaju.net@gmail.com" }]
+keywords = [
+  "mcp",
+  "mcp-server",
+  "model-context-protocol",
+  "personality",
+  "temperament",
+  "crm",
+  "ai-agents",
+  "bazi",
+  "saju",
+  "personalization",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  # FastMCP lives in mcp 1.x. In mcp 2.x it was renamed to MCPServer, so keep the
+  # upper bound until this server is ported.
+  "mcp>=1.28,<2",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyyaml>=6"]
+
+[project.urls]
+Homepage = "https://bujasaju.net/en/api-personality.html"
+Documentation = "https://bujasaju.net/en/api-personality.html#docs"
+Repository = "https://github.com/phrealty/bujasaju-mcp"
+Issues = "https://github.com/phrealty/bujasaju-mcp/issues"
+
+[project.scripts]
+bujasaju-mcp = "bujasaju_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bujasaju_mcp"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "bujasaju_mcp",
+  "server.py",
+  "tests",
+  "templates",
+  "README.md",
+  "LICENSE",
+  "smithery.yaml",
+  "glama.json",
+  "pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

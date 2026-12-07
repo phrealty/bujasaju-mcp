@@ -1,0 +1,653 @@
+{
+  "name": "BujaSaju CRM — personality segment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bujasaju-crm",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9624b40b-615e-53a5-bbac-0cee709f24dc",
+      "name": "CRM Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        0
+      ],
+      "webhookId": "b4da2fd8-80ac-5b83-84a5-743153f5b017"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate and normalise the incoming JSON.\n// Accepts male/female or 남/여, HH:MM, \"1430\" or 오시(11~13시), and solar/lunar.\nconst raw = $input.first().json;\nconst src = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n\nconst fail = (message) => [{ json: { ok: false, status: 400, error: 'invalid_input', message } }];\n\nconst name = String(src.name ?? '').trim();\nconst birthRaw = String(src.birth_date ?? src.birth ?? '').trim();\nconst genderRaw = String(src.gender ?? '').trim().toLowerCase();\nconst requirements = String(src.requirements ?? '').trim();\n\nif (!name) return fail('name is required');\nif (!birthRaw) return fail('birth_date is required (YYYY-MM-DD)');\nif (!requirements) return fail('requirements is required — say what to analyse');\nif (requirements.length > 2000) return fail('requirements must be 2000 characters or fewer');\n\nconst m = birthRaw.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);\nif (!m) return fail('birth_date must be YYYY-MM-DD');\nconst birth = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;\nconst parsed = new Date(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`);\nif (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() !== Number(m[1])\n    || parsed.getUTCMonth() + 1 !== Number(m[2]) || parsed.getUTCDate() !== Number(m[3])) {\n  return fail('birth_date is not a real date');\n}\n\nconst genders = { male: '남', m: '남', man: '남', 남: '남', 남성: '남',\n                  female: '여', f: '여', woman: '여', 여: '여', 여성: '여' };\nconst gender = genders[genderRaw];\nif (!gender) return fail(\"gender must be 'male' or 'female'\");\n\nlet birth_hour;\nconst timeRaw = String(src.birth_time ?? src.birth_hour ?? '').trim();\nif (timeRaw && !/^(unknown|none|모름|미상)$/i.test(timeRaw)) {\n  let hhmm = timeRaw.match(/(\\d{1,2})\\s*:\\s*(\\d{2})/);\n  if (hhmm) {\n    birth_hour = `${String(hhmm[1]).padStart(2, '0')}:${hhmm[2]}`;\n  } else if (/^\\d{4}$/.test(timeRaw)) {\n    birth_hour = `${timeRaw.slice(0, 2)}:${timeRaw.slice(2)}`;\n  } else {\n    const range = timeRaw.match(/(\\d{1,2})\\s*[-~–]\\s*(\\d{1,2})/);\n    if (range) {\n      const mins = (Number(range[1]) * 60 + ((Number(range[2]) - Number(range[1]) + 24) % 24) * 30) % 1440;\n      birth_hour = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;\n    }\n  }\n  if (birth_hour && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(birth_hour)) {\n    return fail('birth_time must be HH:MM');\n  }\n}\n\nconst calRaw = String(src.cal_type ?? src.calendar ?? 'solar').trim().toLowerCase();\nconst calendars = { solar: '양력', 양력: '양력', lunar: '음력', 음력: '음력',\n                    lunar_leap: '음력윤달', leap: '음력윤달', 윤달: '음력윤달', 음력윤달: '음력윤달' };\nconst cal_type = calendars[calRaw];\nif (!cal_type) return fail(\"cal_type must be 'solar', 'lunar' or 'lunar_leap'\");\n\nconst langRaw = String(src.lang ?? 'en').trim().toLowerCase();\nconst langs = { ko: 'ko', kr: 'ko', en: 'en', ja: 'ja', jp: 'ja', zh: 'zh', cn: 'zh', es: 'es' };\nconst lang = langs[langRaw];\nif (!lang) return fail('lang must be ko, en, ja, zh or es');\n\nconst birth_city = String(src.birth_city ?? '').trim();\n\nreturn [{ json: {\n  ok: true,\n  name,\n  birth,\n  gender,\n  requirements,\n  cal_type,\n  lang,\n  ...(birth_hour ? { birth_hour } : {}),\n  ...(birth_city ? { birth_city } : {}),\n} }];\n"
+      },
+      "id": "894ff3c0-e5de-5c9c-8cd7-85d533ae914d",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "96a2b46b-db09-5b2e-b783-1561e9963773",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4759c009-2bde-5fb4-9e54-cc77bd96ba20",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bujasaju.net/api/personality/analyze",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.name, birth: $json.birth, gender: $json.gender, requirements: $json.requirements, birth_hour: $json.birth_hour || undefined, birth_city: $json.birth_city || undefined, cal_type: $json.cal_type, lang: $json.lang }) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "3838d4e4-577d-5f8d-98f0-484ff3c164ef",
+      "name": "Analyze Personality",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the API answer into a segment built only on computed fields.\n// ohang / umyang / ilgan / twelve_animal are the same for the same birth data.\nconst item = $input.first().json;\nconst status = Number(item.statusCode ?? 200);\nconst body = (item.body && typeof item.body === 'object') ? item.body : item;\n\nif (status >= 400 || body.status === 'error') {\n  return [{ json: {\n    ok: false,\n    status: status >= 400 ? status : 502,\n    error: body.code || 'api_error',\n    message: body.message || 'The BujaSaju API returned an error',\n  } }];\n}\n\nconst data = body.data || {};\nconst basics = data.saju_basics || {};\nconst ohang = basics.ohang || {};\n\n// Highest element wins; ties break in this order (목 → 화 → 토 → 금 → 수).\nconst order = ['목', '화', '토', '금', '수'];\nlet element = '토';\nlet best = -1;\nfor (const key of order) {\n  const value = Number(ohang[key] ?? 0);\n  if (value > best) { best = value; element = key; }\n}\n\nreturn [{ json: {\n  ok: true,\n  ...body,\n  segment_element: element,\n  segment_umyang: basics.umyang || '',\n} }];\n"
+      },
+      "id": "bcc3a778-dd3f-5f47-a843-eda789786ae5",
+      "name": "Build Segment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0bf72a2-99ef-559c-9b5f-072543194b9a",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bce39262-11ff-5904-b9bc-2f131d06213a",
+      "name": "API OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d70a40b4-5709-5e96-8a7e-75ec3ce0a01a",
+                    "leftValue": "={{ $json.segment_element }}",
+                    "rightValue": "목",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Wood"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c5f45c04-a93c-55aa-9597-ad27b55c30c7",
+                    "leftValue": "={{ $json.segment_element }}",
+                    "rightValue": "화",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Fire"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0b09a7fc-d1a9-5667-968f-2b726b0753be",
+                    "leftValue": "={{ $json.segment_element }}",
+                    "rightValue": "토",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Earth"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "baf631f9-4c00-572f-97a8-35c737d5418d",
+                    "leftValue": "={{ $json.segment_element }}",
+                    "rightValue": "금",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Metal"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f2882183-7a2e-58fb-86e9-92d1c3f4a642",
+                    "leftValue": "={{ $json.segment_element }}",
+                    "rightValue": "수",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Water"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "338b2774-48e5-5f6a-bc5d-0e058e717c43",
+      "name": "Route Element",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        980,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "becadb4b-e215-5f93-80e4-9a8d2b7c7adc",
+              "name": "segment_tag",
+              "value": "growth-explorer",
+              "type": "string"
+            },
+            {
+              "id": "65043d4e-7a25-55a3-856a-a93d4ec5ae40",
+              "name": "segment_action",
+              "value": "Lead with new categories and what they can grow into; discovery framing beats discounts.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d0add1df-c630-5e08-b578-b0d64c9f171f",
+      "name": "Set Segment · 목",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "870971a7-a1ec-51ee-892d-4d90c3aac741",
+              "name": "segment_tag",
+              "value": "expressive-social",
+              "type": "string"
+            },
+            {
+              "id": "8c13cda3-e754-529a-aa02-e330ced49207",
+              "name": "segment_action",
+              "value": "Lead with social proof, visible status and limited drops; keep the offer vivid and immediate.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "dbe58335-95d2-554a-aa36-2c2b4d3dcacb",
+      "name": "Set Segment · 화",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ccc64a4e-a8b0-5dcd-9995-38107a84163d",
+              "name": "segment_tag",
+              "value": "steady-loyal",
+              "type": "string"
+            },
+            {
+              "id": "bbc8948b-8187-5122-86d5-19711066495e",
+              "name": "segment_action",
+              "value": "Lead with reliability, bundles and loyalty terms; long-term value over novelty.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0092a9c0-1f3b-50e3-a14c-0aefb36af4a9",
+      "name": "Set Segment · 토",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62ad2ebb-d531-5bfc-8248-b52694649695",
+              "name": "segment_tag",
+              "value": "precise-value",
+              "type": "string"
+            },
+            {
+              "id": "de1905ee-1f28-5824-b1c7-041689ccd483",
+              "name": "segment_action",
+              "value": "Lead with specifications, comparisons and price-per-value; let the numbers do the selling.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1075000f-ae5b-5a04-929e-12661a67ed8e",
+      "name": "Set Segment · 금",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "704af254-5cf1-5ad2-b3dd-b33022161374",
+              "name": "segment_tag",
+              "value": "adaptive-researcher",
+              "type": "string"
+            },
+            {
+              "id": "3651bc4f-0e39-52bb-8e0c-c2f578f7118c",
+              "name": "segment_action",
+              "value": "Lead with reviews and deep information, then step back; no-pressure follow-up converts.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9e715e4c-a680-5145-b35f-92d859c256ed",
+      "name": "Set Segment · 수",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  ok: true,\n  segment: {\n    element: $json.segment_element,\n    umyang: $json.segment_umyang,\n    tag: $json.segment_tag,\n    action: $json.segment_action,\n  },\n  subject: $json.data && $json.data.subject,\n  saju_basics: $json.data && $json.data.saju_basics,\n  analysis: $json.data && $json.data.analysis,\n  recommendations: $json.data && $json.data.recommendations,\n  cautions: $json.data && $json.data.cautions,\n  usage: {\n    credits_used: $json.credits_used,\n    calls_remaining: $json.calls_remaining,\n    plan_id: $json.plan_id,\n    period_end: $json.period_end,\n  },\n}) }}",
+        "options": {}
+      },
+      "id": "f0e00c17-0000-5e76-85f0-e9bb0df3b3c3",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  ok: false,\n  error: $json.error,\n  message: $json.message,\n  upstream_status: $json.status,\n  hint: 'Free 20-call key (email only, no card): https://bujasaju.net/en/api-personality.html#sandbox',\n}) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "ed10e978-009f-5f8b-88d5-562f10659a8a",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        320,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "CRM Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Analyze Personality",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Personality": {
+      "main": [
+        [
+          {
+            "node": "Build Segment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Segment": {
+      "main": [
+        [
+          {
+            "node": "API OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API OK?": {
+      "main": [
+        [
+          {
+            "node": "Route Element",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Element": {
+      "main": [
+        [
+          {
+            "node": "Set Segment · 목",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Segment · 화",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Segment · 토",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Segment · 금",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Segment · 수",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Segment · 목": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Segment · 화": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Segment · 토": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Segment · 금": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Segment · 수": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
