@@ -10,6 +10,11 @@ plus an analysis written for the exact question you asked.
 Use it when an agent or a CRM has to know "what kind of person is this?" and a prompt
 answer keeps drifting between calls.
 
+[![bujasaju-mcp MCP server](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp/badges/score.svg)](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
+
+- **Try it before installing:** the [Glama listing](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
+  shows the tool schemas, the graded quality checks and an online
+  [MCP Inspector](https://glama.ai/mcp/inspector) session — no clone, no key.
 - **Free key in ~5 seconds** — email only, no card, 20 calls over 7 days:
   <https://bujasaju.net/en/api-personality.html#sandbox>
 - **Paid:** **$19 / 30 days** — 100 calls (Starter) or 300 calls (Founder, first 50 seats).
@@ -88,7 +93,7 @@ in Seoul, male — I need spending habits and price sensitivity for a CRM segmen
 |---|---|
 | MCP Inspector | `npx -y @modelcontextprotocol/inspector python server.py` |
 | Any stdio host (Docker, CI, a homemade client) | run `python server.py` with `BUJASAJU_API_KEY` in the environment |
-| Directories | `glama.json` and `smithery.yaml` are included so Glama and similar registries can index the repo and verify ownership |
+| Directories | [`glama.json`](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp) and `smithery.yaml` are included so Glama and similar registries can index the repo and verify ownership |
 
 ### Templates in this repo
 
