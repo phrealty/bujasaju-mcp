@@ -11,9 +11,11 @@ Use it when an agent or a CRM has to know "what kind of person is this?" and a p
 answer keeps drifting between calls.
 
 [![bujasaju-mcp MCP server](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp/badges/score.svg)](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
 
 - **Try it before installing:** the [Glama listing](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
-  shows the tool schemas, the graded quality checks and an online
+  and the [mcpservers.org directory entry](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
+  show the tool schemas, the graded quality checks and an online
   [MCP Inspector](https://glama.ai/mcp/inspector) session — no clone, no key.
 - **Free key in ~5 seconds** — email only, no card, 20 calls over 7 days:
   <https://bujasaju.net/en/api-personality.html#sandbox>
