@@ -109,11 +109,9 @@ in Seoul, male — I need spending habits and price sensitivity for a CRM segmen
 
 ## Tools
 
-| Tool | Costs | What it does |
-|---|---|---|
-| `analyze_personality` | 1 call (500 credits + 100 per 100 chars of `requirements`) | Profile + requirement-specific analysis |
-| `get_api_usage` | free | Calls and credits left, plan, period end |
-| `list_api_plans` | free, no key | Public price list and remaining Founder seats |
+- **`analyze_personality`** — Analyse one person from birth data (date, optional birth time and city) and return a JSON temperament profile: five-element ratios, yin/yang, day master, twelve-animal group, plus an `analysis` written for the `requirements` you pass. Costs 1 call (500 credits + 100 per 100 characters of `requirements`).
+- **`get_api_usage`** — Read the calls and credits left, the plan id and the period end for the configured API key. Free, no credits. Takes no arguments.
+- **`list_api_plans`** — List the public price list and the remaining Founder seats. Free and needs no API key. Takes no arguments.
 
 ### `analyze_personality`
 
@@ -130,6 +128,19 @@ in Seoul, male — I need spending habits and price sensitivity for a CRM segmen
 
 The API key is **not** a tool argument. It comes from `BUJASAJU_API_KEY`, so it never
 lands in a transcript, a tool-call log or a model prompt.
+
+### `get_api_usage`
+
+No arguments. Returns the API's own usage JSON for the key in `BUJASAJU_API_KEY` — the
+plan, the calls left and the end of the current period, the same fields `analyze_personality`
+reports back after each call. Use it before a batch run to check that the key still has
+calls. It costs no credits.
+
+### `list_api_plans`
+
+No arguments, no key. Returns the public price list: Starter (100 calls / 30 days) and
+Founder (300 calls / 30 days, first 50 seats), both $19, with the Founder seats left.
+Useful when an agent has to tell a user what a key costs before they buy one.
 
 ### Example response (abridged)
 
