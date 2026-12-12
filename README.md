@@ -13,6 +13,9 @@ answer keeps drifting between calls.
 [![bujasaju-mcp MCP server](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp/badges/score.svg)](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
 
+**Launch write-up:** [BujaSaju MCP v0.1.0 — Korean Saju personality data for AI agents](https://dev.to/bujasaju/bujasaju-mcp-v010-korean-saju-personality-data-for-ai-agents-and-which-fields-are-actually-5c19)
+on DEV Community (also on [Hashnode](https://bujasaju.hashnode.dev/bujasaju-mcp-v0-1-0-korean-saju-personality-data-for-ai-agents-and-which-fields-are-actually-deterministic)).
+
 - **Try it before installing:** the [Glama listing](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
   and the [mcpservers.org directory entry](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
   show the tool schemas, the graded quality checks and an online
