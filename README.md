@@ -116,6 +116,21 @@ in Seoul, male — I need spending habits and price sensitivity for a CRM segmen
 - **`get_api_usage`** — Read the calls and credits left, the plan id and the period end for the configured API key. Free, no credits. Takes no arguments.
 - **`list_api_plans`** — List the public price list and the remaining Founder seats. Free and needs no API key. Takes no arguments.
 
+### Tool annotations
+
+All three tools declare the four MCP behaviour hints in `tools/list`, so a host can
+plan without guessing:
+
+| Tool | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `analyze_personality` | `true` | `false` | `true` | `true` |
+| `get_api_usage` | `true` | `false` | `true` | `true` |
+| `list_api_plans` | `true` | `false` | `true` | `true` |
+
+Read `readOnlyHint: true` as "this tool changes nothing on the server": the only thing a
+call spends is BujaSaju credits, and `analyze_personality` says so in its description.
+`openWorldHint: true` means every call leaves the sandbox for `bujasaju.net` over HTTPS.
+
 ### `analyze_personality`
 
 | Argument | Required | Notes |

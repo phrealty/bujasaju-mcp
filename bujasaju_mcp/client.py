@@ -284,7 +284,7 @@ class BujasajuClient:
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "bujasaju-mcp/0.1.0 (+https://bujasaju.net)",
+            "User-Agent": "bujasaju-mcp/0.1.1 (+https://bujasaju.net)",
         }
 
     def _request(self, method: str, path: str, *, json_body: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -347,7 +347,7 @@ class BujasajuClient:
         with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
             response = client.get(
                 f"{self.base_url}{PLANS_PATH}",
-                headers={"Accept": "application/json", "User-Agent": "bujasaju-mcp/0.1.0"},
+                headers={"Accept": "application/json", "User-Agent": "bujasaju-mcp/0.1.1"},
             )
         return _parse_response(response)
 

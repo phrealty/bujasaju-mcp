@@ -46,6 +46,25 @@ def test_analyze_schema_matches_the_api():
     assert all(prop.get("description") for prop in properties.values())
 
 
+def test_every_tool_declares_the_four_annotations():
+    """Directories and clients read these hints from tools/list; they must be booleans."""
+    expected = {
+        "readOnlyHint": True,
+        "destructiveHint": False,
+        "idempotentHint": True,
+        "openWorldHint": True,
+    }
+    for tool in list_tools():
+        assert tool.annotations is not None, f"{tool.name} has no annotations"
+        declared = tool.annotations.model_dump(exclude_none=True)
+        for key, value in expected.items():
+            assert declared.get(key) is value, f"{tool.name}.{key} must be {value}, got {declared.get(key)!r}"
+        # The hints have to reach the client as JSON booleans, not strings.
+        wire = json.loads(json.dumps(declared))
+        for key, value in expected.items():
+            assert wire[key] is value, f"{tool.name}.{key} is not a JSON boolean on the wire"
+
+
 def test_instructions_state_what_is_deterministic():
     assert "deterministic" in INSTRUCTIONS
     assert "reference only" in INSTRUCTIONS

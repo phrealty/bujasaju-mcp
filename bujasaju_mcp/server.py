@@ -19,6 +19,7 @@ from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from .client import (
@@ -61,7 +62,20 @@ def _get_client() -> BujasajuClient:
     return _client
 
 
-@mcp.tool()
+# Every tool reaches bujasaju.net over HTTPS. All three are read-only: they
+# send birth data for analysis or read the price list and usage counters, and
+# none of them changes anything the caller owns on the server. The same input
+# gives the same computed fields, so repeats are idempotent; ``analyze_personality``
+# does spend one call per request, which the description states.
+READ_ONLY_OPEN_WORLD = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=True,
+)
+
+
+@mcp.tool(title="Analyze personality", annotations=READ_ONLY_OPEN_WORLD)
 def analyze_personality(
     name: Annotated[str, Field(description="Name or label of the person being analysed.")],
     birth_date: Annotated[str, Field(description="Date of birth, YYYY-MM-DD.")],
@@ -128,7 +142,7 @@ def analyze_personality(
         raise ToolError(str(exc)) from exc
 
 
-@mcp.tool()
+@mcp.tool(title="Get API usage", annotations=READ_ONLY_OPEN_WORLD)
 def get_api_usage() -> dict[str, Any]:
     """Check the credits and calls left on the API key. Free — costs no credits."""
     try:
@@ -137,7 +151,7 @@ def get_api_usage() -> dict[str, Any]:
         raise ToolError(str(exc)) from exc
 
 
-@mcp.tool()
+@mcp.tool(title="List API plans", annotations=READ_ONLY_OPEN_WORLD)
 def list_api_plans() -> dict[str, Any]:
     """List the public plans and prices. No API key needed."""
     try:
