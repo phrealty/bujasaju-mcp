@@ -13,7 +13,7 @@ answer keeps drifting between calls.
 [![bujasaju-mcp MCP server](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp/badges/score.svg)](https://glama.ai/mcp/servers/phrealty/bujasaju-mcp)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
 [![M8ven Score](https://m8ven.ai/badge/mcp/phrealty-bujasaju-mcp-eqadqn?v=9e6b154e7fc70ede7600f9b91f323f9b)](https://m8ven.ai/mcp/phrealty-bujasaju-mcp-eqadqn?s=readme)
-[![AllMCPs](https://allmcps.com/api/badge/bujasaju-mcp?style=standard)](https://allmcps.com/mcp/bujasaju-mcp?verify=4c65e158-1115-48f6-9884-5df147d8dfec)
+[![AllMCPs](https://allmcps.com/api/badge/bujasaju-mcp)](https://allmcps.com/mcp/bujasaju-mcp?verify=4c65e158-1115-48f6-9884-5df147d8dfec)
 
 **Launch write-up:** [BujaSaju MCP v0.1.0 — Korean Saju personality data for AI agents](https://dev.to/bujasaju/bujasaju-mcp-v010-korean-saju-personality-data-for-ai-agents-and-which-fields-are-actually-5c19)
 on DEV Community (also on [Hashnode](https://bujasaju.hashnode.dev/bujasaju-mcp-v0-1-0-korean-saju-personality-data-for-ai-agents-and-which-fields-are-actually-deterministic)).
