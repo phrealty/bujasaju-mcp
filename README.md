@@ -1,4 +1,4 @@
-# BujaSaju MCP Server — B2Agent Personality Analysis MCP (5 languages, true solar time, 100 free calls/day)
+# BujaSaju MCP Server — B2Agent Personality Analysis MCP (5 languages, true solar time, 100 free calculations/day · 3 AI analyses/day)
 
 **Tell your agent what a customer is like — with numbers, not adjectives.**
 
@@ -24,10 +24,12 @@ on DEV Community (also on [Hashnode](https://bujasaju.hashnode.dev/bujasaju-mcp-
   and the [mcpservers.org directory entry](https://mcpservers.org/servers/phrealty/bujasaju-mcp)
   show the tool schemas, the graded quality checks and an online
   [MCP Inspector](https://glama.ai/mcp/inspector) session — no clone, no key.
-- **Free tier — no card, 100 calls/day** (3,000 calls per 30 days, real calculations for
-  any birth date). A key is issued in about 5 seconds with just an email:
+- **Free tier — no card: 100 calculations/day** (`chart` · `newyear`, deterministic, no LLM)
+  **· 3 AI analyses/day** (`analyze_personality`, trial) — 3,000 calls per 30 days on real
+  calculations for any birth date. A key is issued in about 5 seconds with just an email:
   <https://bujasaju.net/en/api-personality.html#sandbox>
-- **Paid:** **$19 / 30 days** — 100 calls (Starter) or 300 calls (Founder, first 50 seats).
+- **Paid:** **$19 / 30 days** — commercial use, persistent key, bulk AI analysis with no
+  3/day cap: 100 calls (Starter) or 300 calls (Founder, first 50 seats).
   Pay with **PayPal** (international) or KakaoPay (Korea). Prepaid, no auto-renewal,
   unused calls carry over when you buy again.
 
@@ -62,7 +64,7 @@ insurance, medical or other high-stakes decisions.
 
 ## Quick start
 
-1. Get a free key (100 calls/day, 3,000 calls / 30 days, no card):
+1. Get a free key (100 calculations/day · 3 AI analyses/day trial, 3,000 calls / 30 days, no card):
    <https://bujasaju.net/en/api-personality.html#sandbox>
 
 2. Install and run:
@@ -123,9 +125,9 @@ four-pillars chart comes back without any LLM call.
 
 ## Tools
 
-- **`analyze_personality`** — Analyse one person from birth data (date, optional birth time and city) and return a JSON temperament profile: five-element ratios, yin/yang, day master, twelve-animal group, plus an `analysis` written for the `requirements` you pass. Costs 1 call (500 credits + 100 per 100 characters of `requirements`).
-- **`chart`** — Four pillars (saju chart) as JSON: year/month/day/hour pillars with stems, branches, elements, yin/yang, ten gods (sipsin), twelve stages (unseong), hidden stems (jijanggan), relations, strength, yongsin, major-luck cycles (daeun, when `gender` is given) and the annual pillar (seun) for `target_year`. Pure calculation, no LLM. Paid keys: 100 credits (0.2 call); free tier: 1 call.
-- **`newyear`** — New-year forecast for `target_year` (default 2027) from the deterministic rule engine (same engine as the site's /2027): headline and year score, highlights, best/weakest months, the month to watch, 12 lunar months of flow, recommended actions, lucky items and samjae. No LLM. Paid keys: 500 credits (1 call); free tier: 1 call.
+- **`analyze_personality`** — Analyse one person from birth data (date, optional birth time and city) and return a JSON temperament profile: five-element ratios, yin/yang, day master, twelve-animal group, plus an `analysis` written for the `requirements` you pass. Costs 1 call (500 credits + 100 per 100 characters of `requirements`). Free tier: 3 AI analyses per day (trial); paid plans have no daily cap.
+- **`chart`** — Four pillars (saju chart) as JSON: year/month/day/hour pillars with stems, branches, elements, yin/yang, ten gods (sipsin), twelve stages (unseong), hidden stems (jijanggan), relations, strength, yongsin, major-luck cycles (daeun, when `gender` is given) and the annual pillar (seun) for `target_year`. Pure calculation, no LLM. Paid keys: 100 credits (0.2 call); free tier: 1 of the 100 daily calculation calls.
+- **`newyear`** — New-year forecast for `target_year` (default 2027) from the deterministic rule engine (same engine as the site's /2027): headline and year score, highlights, best/weakest months, the month to watch, 12 lunar months of flow, recommended actions, lucky items and samjae. No LLM. Paid keys: 500 credits (1 call); free tier: 1 of the 100 daily calculation calls.
 - **`get_api_usage`** — Read the calls and credits left, the plan id and the period end for the configured API key. Free, no credits. Takes no arguments.
 - **`list_api_plans`** — List the public price list (incl. the free tier) and the remaining Founder seats. Free and needs no API key. Takes no arguments.
 
@@ -184,14 +186,18 @@ Same arguments as `chart` (the equation of time applies here too). Returns
 ### `get_api_usage`
 
 No arguments. Returns the API's own usage JSON: the plan, the calls left (and for the
-free tier the daily limit and what is left today), and the end of the current period.
+free tier the daily calculation calls left, the AI analyses left today —
+`analyze_daily_limit` / `analyze_daily_remaining` — and the daily limit), and the end of
+the current period.
 Use it before a batch run to check that the key still has calls. It costs no quota.
 
 ### `list_api_plans`
 
-No arguments, no key. Returns the public price list: the free tier (100 calls/day,
-3,000 calls / 30 days, no card), Starter (100 calls / 30 days) and Founder (300 calls /
-30 days, first 50 seats), both $19, with the Founder seats left, plus the endpoint list.
+No arguments, no key. Returns the public price list: the free tier (100
+calculations/day · 3 AI analyses/day trial, 3,000 calls / 30 days, no card), Starter
+(100 calls / 30 days) and Founder (300 calls / 30 days, first 50 seats), both $19 and
+both commercial use · persistent key · bulk AI analysis (no 3/day cap), with the
+Founder seats left, plus the endpoint list.
 
 ### Example response (abridged)
 
@@ -225,9 +231,11 @@ No arguments, no key. Returns the public price list: the free tier (100 calls/da
 `analysis` keys are generated from your `requirements`, so the same endpoint returns
 spending habits for e-commerce, risk tolerance for fintech, or job fit for HR.
 
-Free-tier responses also carry `free_tier: true`, `calls_limit`, `daily_limit` and
-`daily_remaining`, and the HTTP headers `X-Free-Tier: true`, `X-Daily-Limit: 100`,
-`X-Daily-Remaining`, `X-Quota-Limit: 3000`, `X-Quota-Remaining`.
+Free-tier responses also carry `free_tier: true`, `calls_limit`, `daily_limit`,
+`daily_remaining`, `analyze_daily_limit` and `analyze_daily_remaining`, and the HTTP
+headers `X-Free-Tier: true`, `X-Daily-Limit: 100`, `X-Daily-Remaining`,
+`X-Analyze-Daily-Limit: 3`, `X-Analyze-Daily-Remaining`, `X-Quota-Limit: 3000`,
+`X-Quota-Remaining`.
 
 ---
 
@@ -246,16 +254,21 @@ Free-tier responses also carry `free_tier: true`, `calls_limit`, `daily_limit` a
 - **Personal data.** The call sends a name, birth date, gender (and optionally time and
   city). Decide about consent, processor/transfer notices and retention before sending
   real customer data.
-- **Free tier limits.** No card required — 100 calls per day, 3,000 calls per 30 days,
-  300 free calls per IP per day, one key per person. Every call (personality, chart or
-  newyear) counts as one call on the free tier. When the daily limit is reached the API
-  answers `429 sandbox_daily_limit`; over the period limit `429 sandbox_exhausted`;
-  after 30 days `402 sandbox_expired`.
+- **Free tier limits.** No card required:
+  - Deterministic calculations (`chart`, `newyear`): **100 calls per day**, 3,000 calls
+    per 30 days (shared), 300 free calls per IP per day, one key per person.
+  - AI personality analysis (`analyze_personality`): **3 calls per day trial**. Past
+    that the API answers `429 sandbox_analyze_daily_limit` with the upgrade link
+    <https://bujasaju.net/api-personality.html> — paid plans are commercial use,
+    persistent key, bulk AI analysis with no daily cap.
+  - Every call counts as one call on the free tier. Over the daily limit the API answers
+    `429 sandbox_daily_limit`; over the period limit `429 sandbox_exhausted`; after 30
+    days `402 sandbox_expired`.
 
 Error codes you can branch on: `missing_api_key`, `invalid_api_key_format`,
 `invalid_api_key` (401), `no_active_plan`, `sandbox_expired` (402),
-`sandbox_daily_limit`, `sandbox_ip_daily_limit`, `sandbox_exhausted`,
-`plan_limit_reached` (429).
+`sandbox_daily_limit`, `sandbox_analyze_daily_limit`, `sandbox_ip_daily_limit`,
+`sandbox_exhausted`, `plan_limit_reached` (429).
 
 ---
 
@@ -296,9 +309,12 @@ the license covers this code only.
   도구 5개: `analyze_personality`(성향분석) · `chart`(만세력 원국) · `newyear`(신년운세) ·
   `get_api_usage` · `list_api_plans`.
 - **무료 키:** 이메일만으로 약 5초 만에 무료 키(`sbx_`) 발급, 카드 없음,
-  **하루 100회 · 30일 3,000회 · 임의 생년월일 실제 계산** → <https://bujasaju.net/en/api-personality.html#sandbox>
-- **유료:** **$19 / 30일** — 100회(스타터) 또는 300회(파운더, 선착순 50명). 해외는
-  **PayPal**, 국내는 카카오페이. 30일 선불, 자동결제 없음, 재결제 시 남은 횟수 이월.
+  **무료: 계산(`chart`·`newyear`) 하루 100회 · AI 해석(`analyze_personality`) 하루 3회 체험 /
+  유료: 상업용 · 지속 키 · AI 해석 대량 호출(일 3회 제한 없음)**, 30일 3,000회 · 임의 생년월일 실제 계산
+  → <https://bujasaju.net/en/api-personality.html#sandbox>
+- **유료:** **$19 / 30일** — 상업용 · 지속 키 · AI 해석 대량 호출(일 3회 제한 없음) ·
+  100회(스타터) 또는 300회(파운더, 선착순 50명). 해외는 **PayPal**, 국내는 카카오페이.
+  30일 선불, 자동결제 없음, 재결제 시 남은 횟수 이월.
 - **고정값과 생성 문장의 구분(중요):** 오행 비율·음양·일간·십이지, `chart`의 원국·십신·운성·대운·세운,
   `newyear`의 12달 운세는 **계산 필드로, 같은 생년월일이면 항상 같은 값**입니다. `analyze_personality`의
   `summary`·`analysis`·`recommendations`·`cautions`만 LLM이 요청 관점에 맞춰 쓰는 **문장**이라

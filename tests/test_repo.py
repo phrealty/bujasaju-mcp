@@ -104,7 +104,8 @@ def test_readme_carries_the_required_links_and_limits():
     assert "same birth data" in text.lower() or "deterministic" in text.lower()
     assert "reference" in text.lower()
     # Positioning + free tier that the API actually serves (checked live 2026-12-19).
-    assert "100 calls/day" in text
+    assert "100 calculations/day" in text
+    assert "3 AI analyses/day" in text
     assert "true solar time" in text.lower()
     assert "chart" in text and "newyear" in text
 

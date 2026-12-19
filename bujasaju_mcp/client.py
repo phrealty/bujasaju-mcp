@@ -8,8 +8,10 @@ Endpoints
     GET  https://bujasaju.net/api/personality/plans
 
 The B2Agent positioning: AI agents and CRM receive customer temperament as JSON
-from a deterministic engine. The free tier needs no card — 100 calls/day and
-3,000 calls per 30 days on real calculations for any birth date.
+from a deterministic engine. The free tier needs no card — 100 deterministic
+calculations (chart, newyear) per day and AI personality analysis (analyze) as
+a 3-per-day trial, 3,000 calls per 30 days on real calculations for any birth
+date.
 
 Auth
     Authorization: Bearer <key>     (or X-API-Key: <key>)
@@ -30,7 +32,7 @@ from typing import Any, Mapping
 
 import httpx
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 DEFAULT_BASE_URL = "https://bujasaju.net"
 ANALYZE_PATH = "/api/personality/analyze"
@@ -53,7 +55,8 @@ PRICING_URL = "https://bujasaju.net/en/api-personality.html#pricing"
 DOCS_URL = "https://bujasaju.net/en/api-personality.html#docs"
 
 SUPPORTED_LANGS = ("ko", "en", "ja", "zh", "es")
-FREE_TIER_CALLS_PER_DAY = 100
+FREE_TIER_CALLS_PER_DAY = 100          # deterministic calculations: chart, newyear
+FREE_TIER_ANALYZE_PER_DAY = 3          # AI personality analysis (analyze): trial per day
 FREE_TIER_CALLS_PER_PERIOD = 3000
 FREE_TIER_DAYS = 30
 
@@ -370,7 +373,8 @@ class BujasajuClient:
                 code="missing_api_key",
                 hint=(
                     "Get a free key in about 5 seconds (email only, no card — "
-                    f"{FREE_TIER_CALLS_PER_DAY} calls/day, {FREE_TIER_CALLS_PER_PERIOD:,} calls per {FREE_TIER_DAYS} days): "
+                    f"{FREE_TIER_CALLS_PER_DAY} calculations/day, {FREE_TIER_ANALYZE_PER_DAY} AI analyses/day trial, "
+                    f"{FREE_TIER_CALLS_PER_PERIOD:,} calls per {FREE_TIER_DAYS} days): "
                     f"{FREE_KEY_URL}"
                 ),
             )
@@ -420,7 +424,8 @@ class BujasajuClient:
         """Call ``POST /api/personality/analyze`` and return the parsed body.
 
         One call costs 500 credits (one "call"); each 100 characters of
-        ``requirements`` adds 100 credits. Never retried automatically:
+        ``requirements`` adds 100 credits. Free tier: 3 AI analyses per day
+        (trial); paid plans have no daily cap. Never retried automatically:
         a retried call is a second billed call.
         """
         payload = build_analyze_payload(
@@ -449,7 +454,7 @@ class BujasajuClient:
     ) -> dict[str, Any]:
         """Call ``POST /api/saju/chart`` — four pillars chart, deterministic, no LLM.
 
-        Paid keys: 100 credits (0.2 call). Free tier: 1 of the 100 daily calls.
+        Paid keys: 100 credits (0.2 call). Free tier: 1 of the 100 daily calculation calls.
         """
         payload = build_chart_payload(
             birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
@@ -471,7 +476,7 @@ class BujasajuClient:
     ) -> dict[str, Any]:
         """Call ``POST /api/saju/newyear`` — new-year forecast (rule engine, no LLM).
 
-        Paid keys: 500 credits (1 call). Free tier: 1 of the 100 daily calls.
+        Paid keys: 500 credits (1 call). Free tier: 1 of the 100 daily calculation calls.
         """
         payload = build_newyear_payload(
             birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
@@ -533,13 +538,18 @@ def _hint_for(status: int | None, code: str | None) -> str | None:
     if code in ("sandbox_exhausted", "no_active_plan", "plan_limit_reached"):
         return (
             f"Free keys include {FREE_TIER_CALLS_PER_PERIOD:,} calls over {FREE_TIER_DAYS} days "
-            f"({FREE_TIER_CALLS_PER_DAY}/day) — issue a new free key at {FREE_KEY_URL}. "
+            f"({FREE_TIER_CALLS_PER_DAY} calculations/day · {FREE_TIER_ANALYZE_PER_DAY} AI analyses/day trial) — issue a new free key at {FREE_KEY_URL}. "
             f"Plans are $19 for 30 days (see {PRICING_URL}); unused calls carry over on renewal."
         )
     if code == "sandbox_daily_limit":
         return (
-            f"The free tier allows {FREE_TIER_CALLS_PER_DAY} calls per day. "
+            f"The free tier allows {FREE_TIER_CALLS_PER_DAY} calls per day for calculations (chart, newyear). "
             "Try again tomorrow, or buy a plan ($19 / 30 days)."
+        )
+    if code == "sandbox_analyze_daily_limit":
+        return (
+            f"The free tier includes {FREE_TIER_ANALYZE_PER_DAY} AI personality analyses (analyze) per day. "
+            f"Try again tomorrow, or buy a plan ($19 / 30 days) for unlimited daily AI analysis: {PRICING_URL}"
         )
     if code == "sandbox_ip_daily_limit":
         return (

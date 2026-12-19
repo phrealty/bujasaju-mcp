@@ -153,7 +153,7 @@ RESPOND_ERROR = r"""={{ JSON.stringify({
   error: $json.error,
   message: $json.message,
   upstream_status: $json.status,
-  hint: 'Free key (email only, no card; 100 calls/day, 3,000 calls / 30 days): https://bujasaju.net/en/api-personality.html#sandbox',
+  hint: 'Free key (email only, no card; 100 calculations/day · 3 AI analyses/day trial, 3,000 calls / 30 days): https://bujasaju.net/en/api-personality.html#sandbox',
 }) }}"""
 
 

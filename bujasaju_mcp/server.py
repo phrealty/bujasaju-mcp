@@ -14,7 +14,8 @@ Tools
 The API key is read from the environment and is deliberately not a tool
 argument, so it never appears in an agent transcript.
 
-Free tier: no card, 100 calls/day, 3,000 calls per 30 days on real calculations
+Free tier: no card — 100 calculations (chart, newyear) per day, 3 AI personality
+analyses (analyze) per day trial, 3,000 calls per 30 days on real calculations
 for any birth date — https://bujasaju.net/en/api-personality.html#sandbox
 """
 
@@ -56,11 +57,13 @@ recommendations and cautions are written by an LLM for each request, so their
 wording varies between calls. Build segments, sorting and filters on the
 computed fields only.
 
-Pricing: the free tier needs no card — 100 calls/day and 3,000 calls per 30
-days on real calculations for any birth date. A key is issued in about five
-seconds with just an email at
+Pricing: the free tier needs no card — 100 deterministic calculations per day
+(chart, newyear), a 3-per-day trial of AI personality analysis
+(analyze_personality), and 3,000 calls per 30 days on real calculations for any
+birth date. A key is issued in about five seconds with just an email at
 https://bujasaju.net/en/api-personality.html#sandbox
-Paid plans: $19 / 30 days (100 calls Starter, 300 calls Founder), prepaid.
+Paid plans: $19 / 30 days (100 calls Starter, 300 calls Founder), prepaid —
+commercial use, persistent key, bulk AI analysis with no 3/day cap.
 
 Results are for reference only. Do not present them as predictions, and do
 not use them as the sole basis for hiring, credit, insurance, medical or
@@ -144,7 +147,8 @@ def analyze_personality(
     twelve_animal, summary), data.analysis (keys generated for your
     requirements), recommendations, cautions, plus credits_used and
     calls_remaining. Costs 1 call (500 credits + 100 per 100 characters of
-    requirements); free tier: 1 of the 100 daily calls.
+    requirements); free tier: 3 AI analyses per day (trial); paid plans have
+    no daily cap.
     """
     try:
         return _get_client().analyze(
@@ -222,7 +226,7 @@ def chart(
     yongsin, daeun (when gender is given) and seun for target_year, plus
     credits_used and calls_remaining. The same birth data always returns the
     same values. Paid keys: 100 credits (0.2 call); free tier: 1 of the 100
-    daily calls.
+    daily calculation calls.
     """
     try:
         return _get_client().chart(
@@ -293,7 +297,7 @@ def newyear(
     weakest_months, caution_month, 12 lunar months of flow, recommended_actions,
     lucky, samjae, plus credits_used and calls_remaining. The same birth data
     and target year always return the same result. Paid keys: 500 credits
-    (1 call); free tier: 1 of the 100 daily calls.
+    (1 call); free tier: 1 of the 100 daily calculation calls.
     """
     try:
         return _get_client().newyear(

@@ -253,6 +253,7 @@ def test_analyze_does_not_retry(monkeypatch):
         (402, "no_active_plan", "$19"),
         (402, "sandbox_expired", "30 days"),
         (429, "sandbox_daily_limit", "100 calls per day"),
+        (429, "sandbox_analyze_daily_limit", "3 AI personality analyses"),
         (429, "sandbox_ip_daily_limit", "300"),
         (429, "sandbox_exhausted", "$19"),
     ],
