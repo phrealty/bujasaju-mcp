@@ -251,11 +251,14 @@ def test_analyze_does_not_retry(monkeypatch):
         (401, "missing_api_key", FREE_KEY_URL),
         (401, "invalid_api_key", "BUJASAJU_API_KEY"),
         (402, "no_active_plan", "$19"),
-        (402, "sandbox_expired", "30 days"),
-        (429, "sandbox_daily_limit", "100 calls per day"),
-        (429, "sandbox_analyze_daily_limit", "3 AI personality analyses"),
-        (429, "sandbox_ip_daily_limit", "300"),
+        (402, "sandbox_expired", "7 days"),
+        (429, "sandbox_daily_limit", "5 calls per day"),
+        (429, "sandbox_analyze_daily_limit", "2 AI personality analyses"),
+        (429, "sandbox_analyze_total_limit", "5 AI personality analyses"),
+        (429, "sandbox_ip_daily_limit", "15"),
         (429, "sandbox_exhausted", "$19"),
+        (429, "sandbox_ip_already_issued", "once per IP and email"),
+        (409, "already_issued", "once per IP and email"),
     ],
 )
 def test_error_codes_map_to_helpful_hints(status, code, needle):
@@ -434,4 +437,4 @@ def test_chart_error_maps_to_hint():
     with pytest.raises(BujasajuError) as info:
         client_with(handler).chart(birth_date="1992-07-08")
     assert info.value.code == "sandbox_daily_limit"
-    assert "100 calls per day" in str(info.value)
+    assert "5 calls per day" in str(info.value)

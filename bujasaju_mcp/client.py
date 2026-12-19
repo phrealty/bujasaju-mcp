@@ -8,10 +8,10 @@ Endpoints
     GET  https://bujasaju.net/api/personality/plans
 
 The B2Agent positioning: AI agents and CRM receive customer temperament as JSON
-from a deterministic engine. The free tier needs no card — 100 deterministic
-calculations (chart, newyear) per day and AI personality analysis (analyze) as
-a 3-per-day trial, 3,000 calls per 30 days on real calculations for any birth
-date.
+from a deterministic engine. The free taste needs no card — 7 days, 35 calls in
+total (5 per day; chart, newyear and analyze all count), with AI personality
+analysis (analyze) limited to 2 per day and 5 in total. One free key per IP
+and email (no re-issue after expiry).
 
 Auth
     Authorization: Bearer <key>     (or X-API-Key: <key>)
@@ -32,7 +32,7 @@ from typing import Any, Mapping
 
 import httpx
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 DEFAULT_BASE_URL = "https://bujasaju.net"
 ANALYZE_PATH = "/api/personality/analyze"
@@ -55,10 +55,12 @@ PRICING_URL = "https://bujasaju.net/en/api-personality.html#pricing"
 DOCS_URL = "https://bujasaju.net/en/api-personality.html#docs"
 
 SUPPORTED_LANGS = ("ko", "en", "ja", "zh", "es")
-FREE_TIER_CALLS_PER_DAY = 100          # deterministic calculations: chart, newyear
-FREE_TIER_ANALYZE_PER_DAY = 3          # AI personality analysis (analyze): trial per day
-FREE_TIER_CALLS_PER_PERIOD = 3000
-FREE_TIER_DAYS = 30
+FREE_TIER_CALLS_PER_DAY = 5            # all free calls per day: chart, newyear, analyze
+FREE_TIER_ANALYZE_PER_DAY = 2          # AI personality analysis (analyze): per day
+FREE_TIER_ANALYZE_TOTAL = 5            # AI personality analysis (analyze): total over the 7 days
+FREE_TIER_CALLS_PER_PERIOD = 35
+FREE_TIER_DAYS = 7
+FREE_TIER_IP_PER_DAY = 15
 
 _LANG_ALIASES = {
     "ko": "ko", "kr": "ko", "korean": "ko", "한국어": "ko",
@@ -372,9 +374,10 @@ class BujasajuClient:
                 "No API key. Set the BUJASAJU_API_KEY environment variable.",
                 code="missing_api_key",
                 hint=(
-                    "Get a free key in about 5 seconds (email only, no card — "
-                    f"{FREE_TIER_CALLS_PER_DAY} calculations/day, {FREE_TIER_ANALYZE_PER_DAY} AI analyses/day trial, "
-                    f"{FREE_TIER_CALLS_PER_PERIOD:,} calls per {FREE_TIER_DAYS} days): "
+                    "Get a free taste key in about 5 seconds (email only, no card — "
+                    f"{FREE_TIER_DAYS} days, {FREE_TIER_CALLS_PER_PERIOD} calls in total, "
+                    f"{FREE_TIER_CALLS_PER_DAY}/day, AI analyses {FREE_TIER_ANALYZE_PER_DAY}/day and "
+                    f"{FREE_TIER_ANALYZE_TOTAL} in total, one key per IP and email): "
                     f"{FREE_KEY_URL}"
                 ),
             )
@@ -424,8 +427,8 @@ class BujasajuClient:
         """Call ``POST /api/personality/analyze`` and return the parsed body.
 
         One call costs 500 credits (one "call"); each 100 characters of
-        ``requirements`` adds 100 credits. Free tier: 3 AI analyses per day
-        (trial); paid plans have no daily cap. Never retried automatically:
+        ``requirements`` adds 100 credits. Free taste: 2 AI analyses per day
+        and 5 in total over 7 days; paid plans have no daily cap. Never retried automatically:
         a retried call is a second billed call.
         """
         payload = build_analyze_payload(
@@ -454,7 +457,7 @@ class BujasajuClient:
     ) -> dict[str, Any]:
         """Call ``POST /api/saju/chart`` — four pillars chart, deterministic, no LLM.
 
-        Paid keys: 100 credits (0.2 call). Free tier: 1 of the 100 daily calculation calls.
+        Paid keys: 100 credits (0.2 call). Free taste: 1 of the 5 daily free calls (35 in total over 7 days).
         """
         payload = build_chart_payload(
             birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
@@ -476,7 +479,7 @@ class BujasajuClient:
     ) -> dict[str, Any]:
         """Call ``POST /api/saju/newyear`` — new-year forecast (rule engine, no LLM).
 
-        Paid keys: 500 credits (1 call). Free tier: 1 of the 100 daily calculation calls.
+        Paid keys: 500 credits (1 call). Free taste: 1 of the 5 daily free calls (35 in total over 7 days).
         """
         payload = build_newyear_payload(
             birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
@@ -529,32 +532,44 @@ def _parse_response(response: httpx.Response) -> dict[str, Any]:
 
 def _hint_for(status: int | None, code: str | None) -> str | None:
     if code in ("missing_api_key", "invalid_api_key", "invalid_api_key_format"):
-        return f"Check BUJASAJU_API_KEY, or issue a free key here: {FREE_KEY_URL}"
+        return f"Check BUJASAJU_API_KEY, or issue a free taste key here: {FREE_KEY_URL}"
     if code == "sandbox_expired":
         return (
-            f"The free key runs for {FREE_TIER_DAYS} days. Issue a new free key at {FREE_KEY_URL}, "
-            f"or buy a plan ($19 for 30 days, see {PRICING_URL})."
+            f"The free taste key runs for {FREE_TIER_DAYS} days. Free taste keys are issued once per IP and email "
+            f"(no re-issue after expiry) — buy a plan ($19 for 30 days, see {PRICING_URL})."
         )
     if code in ("sandbox_exhausted", "no_active_plan", "plan_limit_reached"):
         return (
-            f"Free keys include {FREE_TIER_CALLS_PER_PERIOD:,} calls over {FREE_TIER_DAYS} days "
-            f"({FREE_TIER_CALLS_PER_DAY} calculations/day · {FREE_TIER_ANALYZE_PER_DAY} AI analyses/day trial) — issue a new free key at {FREE_KEY_URL}. "
+            f"Free taste keys include {FREE_TIER_CALLS_PER_PERIOD} calls over {FREE_TIER_DAYS} days "
+            f"({FREE_TIER_CALLS_PER_DAY} calls/day · AI analyses {FREE_TIER_ANALYZE_PER_DAY}/day, {FREE_TIER_ANALYZE_TOTAL} total), "
+            f"and one key per IP and email (no re-issue). "
             f"Plans are $19 for 30 days (see {PRICING_URL}); unused calls carry over on renewal."
         )
     if code == "sandbox_daily_limit":
         return (
-            f"The free tier allows {FREE_TIER_CALLS_PER_DAY} calls per day for calculations (chart, newyear). "
-            "Try again tomorrow, or buy a plan ($19 / 30 days)."
+            f"The free taste allows {FREE_TIER_CALLS_PER_DAY} calls per day (all free calls, including chart and newyear). "
+            f"Try again tomorrow, or buy a plan ($19 / 30 days): {PRICING_URL}"
         )
     if code == "sandbox_analyze_daily_limit":
         return (
-            f"The free tier includes {FREE_TIER_ANALYZE_PER_DAY} AI personality analyses (analyze) per day. "
+            f"The free taste includes {FREE_TIER_ANALYZE_PER_DAY} AI personality analyses (analyze) per day "
+            f"({FREE_TIER_ANALYZE_TOTAL} in total over {FREE_TIER_DAYS} days). "
             f"Try again tomorrow, or buy a plan ($19 / 30 days) for unlimited daily AI analysis: {PRICING_URL}"
+        )
+    if code == "sandbox_analyze_total_limit":
+        return (
+            f"The free taste includes {FREE_TIER_ANALYZE_TOTAL} AI personality analyses (analyze) in total over {FREE_TIER_DAYS} days. "
+            f"Buy a plan ($19 / 30 days) for unlimited daily AI analysis: {PRICING_URL}"
         )
     if code == "sandbox_ip_daily_limit":
         return (
-            "Free calls from this IP reached today's limit (300). "
-            "Try again tomorrow, or buy a plan ($19 / 30 days)."
+            f"Free calls from this IP reached today's limit ({FREE_TIER_IP_PER_DAY}). "
+            f"Try again tomorrow, or buy a plan ($19 / 30 days): {PRICING_URL}"
+        )
+    if code in ("sandbox_ip_already_issued", "already_issued"):
+        return (
+            "Free taste keys are issued once per IP and email for life (no re-issue after expiry). "
+            f"Buy a plan ($19 / 30 days, see {PRICING_URL})."
         )
     if status == 400:
         return f"Request rejected. See the field list in {DOCS_URL}"

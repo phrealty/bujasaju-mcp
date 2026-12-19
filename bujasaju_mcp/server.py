@@ -14,9 +14,10 @@ Tools
 The API key is read from the environment and is deliberately not a tool
 argument, so it never appears in an agent transcript.
 
-Free tier: no card — 100 calculations (chart, newyear) per day, 3 AI personality
-analyses (analyze) per day trial, 3,000 calls per 30 days on real calculations
-for any birth date — https://bujasaju.net/en/api-personality.html#sandbox
+Free taste: no card — 7 days, 35 calls in total (5/day; chart, newyear and
+analyze all count), AI personality analysis (analyze) 2/day and 5 in total.
+One free key per IP and email (no re-issue after expiry) —
+https://bujasaju.net/en/api-personality.html#sandbox
 """
 
 from __future__ import annotations
@@ -57,13 +58,13 @@ recommendations and cautions are written by an LLM for each request, so their
 wording varies between calls. Build segments, sorting and filters on the
 computed fields only.
 
-Pricing: the free tier needs no card — 100 deterministic calculations per day
-(chart, newyear), a 3-per-day trial of AI personality analysis
-(analyze_personality), and 3,000 calls per 30 days on real calculations for any
-birth date. A key is issued in about five seconds with just an email at
-https://bujasaju.net/en/api-personality.html#sandbox
+Pricing: the free taste needs no card — 7 days, 35 calls in total (5 per day;
+chart, newyear and analyze_personality all count), with AI personality analysis
+(analyze_personality) limited to 2 per day and 5 in total. One free key per IP
+and email (no re-issue after expiry); a key is issued in about five seconds
+with just an email at https://bujasaju.net/en/api-personality.html#sandbox
 Paid plans: $19 / 30 days (100 calls Starter, 300 calls Founder), prepaid —
-commercial use, persistent key, bulk AI analysis with no 3/day cap.
+commercial use, persistent key, bulk AI analysis with no daily cap.
 
 Results are for reference only. Do not present them as predictions, and do
 not use them as the sole basis for hiring, credit, insurance, medical or
@@ -147,8 +148,8 @@ def analyze_personality(
     twelve_animal, summary), data.analysis (keys generated for your
     requirements), recommendations, cautions, plus credits_used and
     calls_remaining. Costs 1 call (500 credits + 100 per 100 characters of
-    requirements); free tier: 3 AI analyses per day (trial); paid plans have
-    no daily cap.
+    requirements); free taste: 2 AI analyses per day and 5 in total over
+    7 days; paid plans have no daily cap.
     """
     try:
         return _get_client().analyze(
@@ -225,8 +226,8 @@ def chart(
     and score), yinyang, sipsin, unseong, jijanggan, relations, strength,
     yongsin, daeun (when gender is given) and seun for target_year, plus
     credits_used and calls_remaining. The same birth data always returns the
-    same values. Paid keys: 100 credits (0.2 call); free tier: 1 of the 100
-    daily calculation calls.
+    same values. Paid keys: 100 credits (0.2 call); free taste: 1 of the 5
+    daily free calls (35 in total over 7 days).
     """
     try:
         return _get_client().chart(
@@ -297,7 +298,7 @@ def newyear(
     weakest_months, caution_month, 12 lunar months of flow, recommended_actions,
     lucky, samjae, plus credits_used and calls_remaining. The same birth data
     and target year always return the same result. Paid keys: 500 credits
-    (1 call); free tier: 1 of the 100 daily calculation calls.
+    (1 call); free taste: 1 of the 5 daily free calls (35 in total over 7 days).
     """
     try:
         return _get_client().newyear(
@@ -325,7 +326,7 @@ def get_api_usage() -> dict[str, Any]:
 
 @mcp.tool(title="List API plans", annotations=READ_ONLY_OPEN_WORLD)
 def list_api_plans() -> dict[str, Any]:
-    """List the public price list, incl. the free tier. No API key needed."""
+    """List the public price list, incl. the free taste tier. No API key needed."""
     try:
         return _get_client().plans()
     except BujasajuError as exc:

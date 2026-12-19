@@ -19,7 +19,7 @@ Tools
 Install
     pip install langchain-core httpx
 
-Get a free key (email only, no card, ~5 seconds; 100 calculations/day · 3 AI analyses/day trial, 3,000 calls / 30 days):
+Get a free taste key (email only, no card, ~5 seconds; 7 days · 35 calls total · 5/day · AI analyses 2/day and 5 total · one key per IP and email):
     https://bujasaju.net/en/api-personality.html#sandbox
 
 Two rules this file follows on purpose:
@@ -97,7 +97,7 @@ def _api_key() -> str:
     key = os.environ.get(API_KEY_ENV, "").strip()
     if not key:
         raise RuntimeError(
-            "BUJASAJU_API_KEY is not set. Get a free key (email only, no card; 100 calculations/day · 3 AI analyses/day trial): "
+            "BUJASAJU_API_KEY is not set. Get a free taste key (email only, no card; 7 days · 35 calls · 5/day · AI analyses 2/day and 5 total · one per IP and email): "
             f"{FREE_KEY_URL}"
         )
     return key

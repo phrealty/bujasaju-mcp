@@ -17,8 +17,9 @@ startCommand:
         type: string
         title: BujaSaju API key
         description: >-
-          Free key (email only, no card; 100 calculations/day + 3 AI analyses
-          per day trial, 3,000 calls per 30 days on real calculations):
+          Free taste key (email only, no card; 7 days, 35 calls in total,
+          5 per day, AI analyses 2 per day and 5 in total; one key per IP and
+          email, no re-issue):
           https://bujasaju.net/en/api-personality.html#sandbox — or a paid key
           from the same page ($19 / 30 days). Sent as BUJASAJU_API_KEY.
         default: ""

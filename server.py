@@ -15,7 +15,7 @@ Claude Desktop / Cursor (claude_desktop_config.json):
       }
     }
 
-Get a free key (email only, no card; 100 calculations/day · 3 AI analyses/day trial, 3,000 calls / 30 days):
+Get a free taste key (email only, no card; 7 days · 35 calls · 5/day · 2 AI analyses/day · 5 total · one per IP & email):
 https://bujasaju.net/en/api-personality.html#sandbox
 """
 

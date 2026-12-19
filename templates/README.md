@@ -11,7 +11,7 @@ CRM·에이전트에 성향 프로파일을 붙이는 **복붙용 템플릿** �
 | `tests/test_langchain_b2agent_tool.py` | 키·네트워크 없이 도는 스텁 테스트 (pytest) |
 | `build_n8n_workflow.py` | 위 n8n JSON을 생성하는 스크립트 (수정 후 재생성용) |
 
-무료 키(이메일만, 카드 없음, 약 5초, 계산 하루 100회 · AI 해석 하루 3회 체험 · 30일 3,000회 · 임의 생년월일 실제 계산): <https://bujasaju.net/en/api-personality.html#sandbox>
+무료 맛보기 키(이메일만, 카드 없음, 약 5초, 7일 · 총 35회 · 하루 5회 · AI 해석 하루 2회·총 5회 · IP·이메일당 1회 발급(재발급 불가) · 임의 생년월일 실제 계산): <https://bujasaju.net/en/api-personality.html#sandbox>
 
 ---
 

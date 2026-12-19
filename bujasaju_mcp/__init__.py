@@ -9,8 +9,9 @@ The package wraps the bujasaju.net API and exposes it to MCP clients
     GET  /api/personality/usage
     GET  /api/personality/plans
 
-Free tier: no card — 100 calculations/day (chart, newyear) and 3 AI analyses/day
-(analyze) trial, 3,000 calls per 30 days on real calculations.
+Free taste: no card — 7 days, 35 calls in total (5/day; chart, newyear and
+analyze all count), AI personality analysis (analyze) 2/day and 5 in total.
+One free key per IP and email (no re-issue after expiry).
 """
 
 from .client import (

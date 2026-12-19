@@ -103,9 +103,11 @@ def test_readme_carries_the_required_links_and_limits():
     # Honesty rule: computed fields only are deterministic.
     assert "same birth data" in text.lower() or "deterministic" in text.lower()
     assert "reference" in text.lower()
-    # Positioning + free tier that the API actually serves (checked live 2026-12-19).
-    assert "100 calculations/day" in text
-    assert "3 AI analyses/day" in text
+    # Positioning + free taste tier that the API actually serves (checked live 2026-12-19).
+    assert "35 calls" in text and "7 days" in text
+    assert "5 per day" in text or "5/day" in text
+    assert "2 AI analyses/day" in text and "5 in total" in text
+    assert "once per IP and email" in text or "one key per IP and email" in text
     assert "true solar time" in text.lower()
     assert "chart" in text and "newyear" in text
 
