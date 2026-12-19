@@ -17,7 +17,8 @@ startCommand:
         type: string
         title: BujaSaju API key
         description: >-
-          Free 20-call key (email only, no card, 7 days):
+          Free key (email only, no card; 100 calls/day, 3,000 calls per 30
+          days on real calculations):
           https://bujasaju.net/en/api-personality.html#sandbox — or a paid key
           from the same page ($19 / 30 days). Sent as BUJASAJU_API_KEY.
         default: ""

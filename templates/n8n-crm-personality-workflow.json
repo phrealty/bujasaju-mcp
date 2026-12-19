@@ -450,7 +450,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({\n  ok: false,\n  error: $json.error,\n  message: $json.message,\n  upstream_status: $json.status,\n  hint: 'Free 20-call key (email only, no card): https://bujasaju.net/en/api-personality.html#sandbox',\n}) }}",
+        "responseBody": "={{ JSON.stringify({\n  ok: false,\n  error: $json.error,\n  message: $json.message,\n  upstream_status: $json.status,\n  hint: 'Free key (email only, no card; 100 calls/day, 3,000 calls / 30 days): https://bujasaju.net/en/api-personality.html#sandbox',\n}) }}",
         "options": {
           "responseCode": 400
         }

@@ -12,11 +12,14 @@ from bujasaju_mcp.client import (
     BujasajuClient,
     BujasajuError,
     build_analyze_payload,
+    build_chart_payload,
+    build_newyear_payload,
     normalize_birth_date,
     normalize_birth_time,
     normalize_calendar,
     normalize_gender,
     normalize_lang,
+    normalize_target_year,
 )
 
 FAKE_KEY = "bsaju_" + "0" * 32
@@ -248,7 +251,9 @@ def test_analyze_does_not_retry(monkeypatch):
         (401, "missing_api_key", FREE_KEY_URL),
         (401, "invalid_api_key", "BUJASAJU_API_KEY"),
         (402, "no_active_plan", "$19"),
-        (429, "sandbox_daily_limit", "5 calls per day"),
+        (402, "sandbox_expired", "30 days"),
+        (429, "sandbox_daily_limit", "100 calls per day"),
+        (429, "sandbox_ip_daily_limit", "300"),
         (429, "sandbox_exhausted", "$19"),
     ],
 )
@@ -351,3 +356,81 @@ def test_base_url_from_environment(monkeypatch):
     monkeypatch.setenv("BUJASAJU_BASE_URL", "https://staging.example.com")
     client = BujasajuClient(api_key=FAKE_KEY)
     assert client.base_url == "https://staging.example.com"
+
+
+# ---------------------------------------------------------------------------
+# chart / newyear (deterministic endpoints)
+# ---------------------------------------------------------------------------
+
+def test_chart_payload_uses_api_field_names():
+    payload = build_chart_payload(
+        birth_date="1992/7/8",
+        birth_time="6:40",
+        gender="Female",
+        birth_city="Busan",
+        calendar="lunar",
+        target_year=2027,
+        lang="ja",
+        use_eot=False,
+    )
+    assert payload == {
+        "birth": "1992-07-08",
+        "cal_type": "음력",
+        "target_year": 2027,
+        "lang": "ja",
+        "birth_hour": "06:40",
+        "gender": "여",
+        "birth_city": "Busan",
+        "use_eot": False,
+    }
+    assert "api_key" not in payload
+
+
+def test_newyear_payload_defaults():
+    payload = build_newyear_payload(birth_date="1990-03-15")
+    assert payload == {"birth": "1990-03-15", "cal_type": "양력", "target_year": 2027, "lang": "en"}
+    assert "birth_hour" not in payload
+    assert "gender" not in payload
+    assert "use_eot" not in payload
+
+
+def test_chart_payload_rejects_bad_values():
+    with pytest.raises(ValueError, match="target_year"):
+        build_chart_payload(birth_date="1990-03-15", target_year=1800)
+    with pytest.raises(ValueError, match="birth_date"):
+        build_chart_payload(birth_date="15/03/1990")
+    with pytest.raises(ValueError, match="lang"):
+        build_chart_payload(birth_date="1990-03-15", lang="fr")
+
+
+@pytest.mark.parametrize("value,expected", [(None, 2027), ("", 2027), (2027, 2027), ("2030", 2030)])
+def test_target_year(value, expected):
+    assert normalize_target_year(value) == expected
+
+
+def test_chart_and_newyear_paths_and_bodies():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((str(request.url), json.loads(request.content)))
+        return httpx.Response(200, json={"status": "success", "data": {}})
+
+    client = client_with(handler)
+    assert client.chart(birth_date="1992-07-08", birth_time="06:40", gender="female")["status"] == "success"
+    assert client.newyear(birth_date="1992-07-08", target_year=2028)["status"] == "success"
+    assert seen[0][0] == "https://bujasaju.net/api/saju/chart"
+    assert seen[0][1]["birth"] == "1992-07-08"
+    assert seen[0][1]["gender"] == "여"
+    assert seen[0][1]["birth_hour"] == "06:40"
+    assert seen[1][0] == "https://bujasaju.net/api/saju/newyear"
+    assert seen[1][1]["target_year"] == 2028
+
+
+def test_chart_error_maps_to_hint():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"status": "error", "code": "sandbox_daily_limit", "message": "Nope."})
+
+    with pytest.raises(BujasajuError) as info:
+        client_with(handler).chart(birth_date="1992-07-08")
+    assert info.value.code == "sandbox_daily_limit"
+    assert "100 calls per day" in str(info.value)

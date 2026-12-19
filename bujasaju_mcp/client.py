@@ -1,9 +1,15 @@
-"""HTTP client for the BujaSaju personality API.
+"""HTTP client for the BujaSaju B2Agent personality & saju API.
 
-Endpoint
-    POST https://bujasaju.net/api/personality/analyze
+Endpoints
+    POST https://bujasaju.net/api/personality/analyze   temperament profile (deterministic fields + LLM narrative)
+    POST https://bujasaju.net/api/saju/chart            four pillars chart (deterministic, no LLM)
+    POST https://bujasaju.net/api/saju/newyear          new-year forecast (rule engine, deterministic)
     GET  https://bujasaju.net/api/personality/usage
     GET  https://bujasaju.net/api/personality/plans
+
+The B2Agent positioning: AI agents and CRM receive customer temperament as JSON
+from a deterministic engine. The free tier needs no card — 100 calls/day and
+3,000 calls per 30 days on real calculations for any birth date.
 
 Auth
     Authorization: Bearer <key>     (or X-API-Key: <key>)
@@ -24,10 +30,17 @@ from typing import Any, Mapping
 
 import httpx
 
+__version__ = "0.2.0"
+
 DEFAULT_BASE_URL = "https://bujasaju.net"
 ANALYZE_PATH = "/api/personality/analyze"
+CHART_PATH = "/api/saju/chart"
+NEWYEAR_PATH = "/api/saju/newyear"
 USAGE_PATH = "/api/personality/usage"
 PLANS_PATH = "/api/personality/plans"
+
+DEFAULT_TARGET_YEAR = 2027
+USER_AGENT = f"bujasaju-mcp/{__version__} (+https://bujasaju.net)"
 
 API_KEY_ENV = "BUJASAJU_API_KEY"
 BASE_URL_ENV = "BUJASAJU_BASE_URL"
@@ -40,6 +53,9 @@ PRICING_URL = "https://bujasaju.net/en/api-personality.html#pricing"
 DOCS_URL = "https://bujasaju.net/en/api-personality.html#docs"
 
 SUPPORTED_LANGS = ("ko", "en", "ja", "zh", "es")
+FREE_TIER_CALLS_PER_DAY = 100
+FREE_TIER_CALLS_PER_PERIOD = 3000
+FREE_TIER_DAYS = 30
 
 _LANG_ALIASES = {
     "ko": "ko", "kr": "ko", "korean": "ko", "한국어": "ko",
@@ -195,6 +211,19 @@ def _check_hhmm(hour: int, minute: int, original: Any) -> None:
         raise ValueError(f"birth_time is not a valid clock time: {original!r}.")
 
 
+def normalize_target_year(value: Any) -> int:
+    """Accept 2027, '2027' or None -> 2027. The API accepts 1900..2100."""
+    if value is None or str(value).strip() == "":
+        return DEFAULT_TARGET_YEAR
+    try:
+        year = int(str(value).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"target_year must be a year between 1900 and 2100; got {value!r}.") from exc
+    if not 1900 <= year <= 2100:
+        raise ValueError(f"target_year must be a year between 1900 and 2100; got {value!r}.")
+    return year
+
+
 def build_analyze_payload(
     *,
     name: str,
@@ -237,6 +266,73 @@ def build_analyze_payload(
     return payload
 
 
+def _build_birth_payload(
+    *,
+    birth_date: str,
+    birth_time: str | None = None,
+    gender: str | None = None,
+    birth_city: str | None = None,
+    calendar: str | None = "solar",
+    target_year: Any = None,
+    lang: str | None = "en",
+    use_eot: bool | None = None,
+) -> dict[str, Any]:
+    """Body shared by ``/api/saju/chart`` and ``/api/saju/newyear``."""
+    payload: dict[str, Any] = {
+        "birth": normalize_birth_date(birth_date),
+        "cal_type": normalize_calendar(calendar),
+        "target_year": normalize_target_year(target_year),
+        "lang": normalize_lang(lang),
+    }
+    hour = normalize_birth_time(birth_time)
+    if hour:
+        payload["birth_hour"] = hour
+    if gender is not None and str(gender).strip() != "":
+        payload["gender"] = normalize_gender(gender)
+    city = str(birth_city or "").strip()
+    if city:
+        payload["birth_city"] = city
+    if use_eot is not None:
+        payload["use_eot"] = bool(use_eot)
+    return payload
+
+
+def build_chart_payload(
+    *,
+    birth_date: str,
+    birth_time: str | None = None,
+    gender: str | None = None,
+    birth_city: str | None = None,
+    calendar: str | None = "solar",
+    target_year: Any = None,
+    lang: str | None = "en",
+    use_eot: bool | None = None,
+) -> dict[str, Any]:
+    """Build the request body for ``POST /api/saju/chart``. Raises ``ValueError`` on bad input."""
+    return _build_birth_payload(
+        birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
+        calendar=calendar, target_year=target_year, lang=lang, use_eot=use_eot,
+    )
+
+
+def build_newyear_payload(
+    *,
+    birth_date: str,
+    birth_time: str | None = None,
+    gender: str | None = None,
+    birth_city: str | None = None,
+    calendar: str | None = "solar",
+    target_year: Any = None,
+    lang: str | None = "en",
+    use_eot: bool | None = None,
+) -> dict[str, Any]:
+    """Build the request body for ``POST /api/saju/newyear``. Raises ``ValueError`` on bad input."""
+    return _build_birth_payload(
+        birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
+        calendar=calendar, target_year=target_year, lang=lang, use_eot=use_eot,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Client
 # ---------------------------------------------------------------------------
@@ -273,7 +369,8 @@ class BujasajuClient:
                 "No API key. Set the BUJASAJU_API_KEY environment variable.",
                 code="missing_api_key",
                 hint=(
-                    "Get a free 20-call key in about 5 seconds (email only, no card): "
+                    "Get a free key in about 5 seconds (email only, no card — "
+                    f"{FREE_TIER_CALLS_PER_DAY} calls/day, {FREE_TIER_CALLS_PER_PERIOD:,} calls per {FREE_TIER_DAYS} days): "
                     f"{FREE_KEY_URL}"
                 ),
             )
@@ -284,7 +381,7 @@ class BujasajuClient:
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "bujasaju-mcp/0.1.1 (+https://bujasaju.net)",
+            "User-Agent": USER_AGENT,
         }
 
     def _request(self, method: str, path: str, *, json_body: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -338,6 +435,50 @@ class BujasajuClient:
         )
         return self._request("POST", ANALYZE_PATH, json_body=payload)
 
+    def chart(
+        self,
+        *,
+        birth_date: str,
+        birth_time: str | None = None,
+        gender: str | None = None,
+        birth_city: str | None = None,
+        calendar: str | None = "solar",
+        target_year: Any = None,
+        lang: str | None = "en",
+        use_eot: bool | None = None,
+    ) -> dict[str, Any]:
+        """Call ``POST /api/saju/chart`` — four pillars chart, deterministic, no LLM.
+
+        Paid keys: 100 credits (0.2 call). Free tier: 1 of the 100 daily calls.
+        """
+        payload = build_chart_payload(
+            birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
+            calendar=calendar, target_year=target_year, lang=lang, use_eot=use_eot,
+        )
+        return self._request("POST", CHART_PATH, json_body=payload)
+
+    def newyear(
+        self,
+        *,
+        birth_date: str,
+        birth_time: str | None = None,
+        gender: str | None = None,
+        birth_city: str | None = None,
+        calendar: str | None = "solar",
+        target_year: Any = None,
+        lang: str | None = "en",
+        use_eot: bool | None = None,
+    ) -> dict[str, Any]:
+        """Call ``POST /api/saju/newyear`` — new-year forecast (rule engine, no LLM).
+
+        Paid keys: 500 credits (1 call). Free tier: 1 of the 100 daily calls.
+        """
+        payload = build_newyear_payload(
+            birth_date=birth_date, birth_time=birth_time, gender=gender, birth_city=birth_city,
+            calendar=calendar, target_year=target_year, lang=lang, use_eot=use_eot,
+        )
+        return self._request("POST", NEWYEAR_PATH, json_body=payload)
+
     def usage(self) -> dict[str, Any]:
         """``GET /api/personality/usage`` — free, does not consume credits."""
         return self._request("GET", USAGE_PATH)
@@ -347,7 +488,7 @@ class BujasajuClient:
         with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
             response = client.get(
                 f"{self.base_url}{PLANS_PATH}",
-                headers={"Accept": "application/json", "User-Agent": "bujasaju-mcp/0.1.1"},
+                headers={"Accept": "application/json", "User-Agent": USER_AGENT},
             )
         return _parse_response(response)
 
@@ -384,10 +525,27 @@ def _parse_response(response: httpx.Response) -> dict[str, Any]:
 def _hint_for(status: int | None, code: str | None) -> str | None:
     if code in ("missing_api_key", "invalid_api_key", "invalid_api_key_format"):
         return f"Check BUJASAJU_API_KEY, or issue a free key here: {FREE_KEY_URL}"
-    if code in ("sandbox_expired", "sandbox_exhausted", "no_active_plan", "plan_limit_reached"):
-        return f"Plans are $19 for 30 days (see {PRICING_URL}); unused calls carry over on renewal."
+    if code == "sandbox_expired":
+        return (
+            f"The free key runs for {FREE_TIER_DAYS} days. Issue a new free key at {FREE_KEY_URL}, "
+            f"or buy a plan ($19 for 30 days, see {PRICING_URL})."
+        )
+    if code in ("sandbox_exhausted", "no_active_plan", "plan_limit_reached"):
+        return (
+            f"Free keys include {FREE_TIER_CALLS_PER_PERIOD:,} calls over {FREE_TIER_DAYS} days "
+            f"({FREE_TIER_CALLS_PER_DAY}/day) — issue a new free key at {FREE_KEY_URL}. "
+            f"Plans are $19 for 30 days (see {PRICING_URL}); unused calls carry over on renewal."
+        )
     if code == "sandbox_daily_limit":
-        return "The free trial allows 5 calls per day. Try again tomorrow, or buy a plan."
+        return (
+            f"The free tier allows {FREE_TIER_CALLS_PER_DAY} calls per day. "
+            "Try again tomorrow, or buy a plan ($19 / 30 days)."
+        )
+    if code == "sandbox_ip_daily_limit":
+        return (
+            "Free calls from this IP reached today's limit (300). "
+            "Try again tomorrow, or buy a plan ($19 / 30 days)."
+        )
     if status == 400:
         return f"Request rejected. See the field list in {DOCS_URL}"
     return None
@@ -400,6 +558,16 @@ def _hint_for(status: int | None, code: str | None) -> str | None:
 def analyze_personality(**kwargs: Any) -> dict[str, Any]:
     """One-shot analyse call. Same arguments as :meth:`BujasajuClient.analyze`."""
     return BujasajuClient().analyze(**kwargs)
+
+
+def chart(**kwargs: Any) -> dict[str, Any]:
+    """One-shot four-pillars chart. Same arguments as :meth:`BujasajuClient.chart`."""
+    return BujasajuClient().chart(**kwargs)
+
+
+def newyear(**kwargs: Any) -> dict[str, Any]:
+    """One-shot new-year forecast. Same arguments as :meth:`BujasajuClient.newyear`."""
+    return BujasajuClient().newyear(**kwargs)
 
 
 def get_usage() -> dict[str, Any]:

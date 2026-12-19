@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bujasaju-mcp"
-version = "0.1.1"
-description = "MCP server for the BujaSaju personality API — deterministic temperament profiles (five elements, yin/yang, day master and twelve-animal group) as JSON for AI agents and CRM."
+version = "0.2.0"
+description = "B2Agent Personality Analysis MCP (5 languages, true solar time, 100 free calls/day) — deterministic temperament profiles, four-pillars chart and new-year forecast as JSON for AI agents and CRM."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -20,6 +20,10 @@ keywords = [
   "crm",
   "ai-agents",
   "bazi",
+  "bazi-chart",
+  "four-pillars",
+  "newyear",
+  "true-solar-time",
   "saju",
   "personalization",
 ]

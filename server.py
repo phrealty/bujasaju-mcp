@@ -15,7 +15,7 @@ Claude Desktop / Cursor (claude_desktop_config.json):
       }
     }
 
-Get a free 20-call key (email only, no card):
+Get a free key (email only, no card; 100 calls/day, 3,000 calls / 30 days):
 https://bujasaju.net/en/api-personality.html#sandbox
 """
 

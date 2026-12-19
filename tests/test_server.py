@@ -26,7 +26,9 @@ def call(name: str, arguments: dict):
 
 def test_tools_are_registered():
     tools = {tool.name: tool for tool in list_tools()}
-    assert set(tools) == {"analyze_personality", "get_api_usage", "list_api_plans"}
+    assert set(tools) == {
+        "analyze_personality", "chart", "newyear", "get_api_usage", "list_api_plans",
+    }
     for tool in tools.values():
         assert tool.description and len(tool.description) > 20
 
@@ -44,6 +46,28 @@ def test_analyze_schema_matches_the_api():
     assert properties["calendar"]["default"] == "solar"
     assert properties["lang"]["default"] == "en"
     assert all(prop.get("description") for prop in properties.values())
+
+
+def test_chart_and_newyear_schemas_match_the_api():
+    tools = {t.name: t for t in list_tools()}
+    chart = tools["chart"].inputSchema
+    assert chart["required"] == ["birth_date"]
+    assert set(chart["properties"]) == {
+        "birth_date", "birth_time", "gender", "birth_city",
+        "calendar", "target_year", "lang", "use_eot",
+    }
+    assert chart["properties"]["calendar"]["default"] == "solar"
+    assert chart["properties"]["lang"]["default"] == "en"
+    assert chart["properties"]["target_year"]["default"] == 2027
+    assert "api_key" not in chart["properties"]
+    newyear = tools["newyear"].inputSchema
+    assert newyear["required"] == ["birth_date"]
+    assert set(newyear["properties"]) == {
+        "birth_date", "birth_time", "gender", "birth_city",
+        "calendar", "target_year", "lang", "use_eot",
+    }
+    assert all(prop.get("description") for prop in chart["properties"].values())
+    assert all(prop.get("description") for prop in newyear["properties"].values())
 
 
 def test_every_tool_declares_the_four_annotations():
@@ -84,6 +108,16 @@ class FakeClient:
         self.calls.append(("analyze", kwargs))
         self._maybe_raise()
         return {"status": "success", "data": {"saju_basics": {"umyang": "양"}}, "credits_used": 500}
+
+    def chart(self, **kwargs):
+        self.calls.append(("chart", kwargs))
+        self._maybe_raise()
+        return {"status": "success", "data": {"pillars": {"year": {"pillar": "임신"}}}, "credits_used": 100}
+
+    def newyear(self, **kwargs):
+        self.calls.append(("newyear", kwargs))
+        self._maybe_raise()
+        return {"status": "success", "data": {"summary": {"year_score": 70}}, "credits_used": 500}
 
     def usage(self):
         self.calls.append(("usage", {}))
@@ -126,6 +160,58 @@ def test_analyze_tool_passes_arguments_through(fake):
     assert kwargs["birth_city"] == "Seoul"
     assert structured["status"] == "success"
     assert "양" in content[0].text
+
+
+def test_chart_tool_passes_arguments_through(fake):
+    client = fake()
+    content, structured = call(
+        "chart",
+        {
+            "birth_date": "1992-07-08",
+            "birth_time": "06:40",
+            "gender": "female",
+            "birth_city": "Busan",
+            "target_year": 2028,
+            "lang": "ko",
+            "use_eot": False,
+        },
+    )
+    assert client.calls[0][0] == "chart"
+    kwargs = client.calls[0][1]
+    assert kwargs["birth_time"] == "06:40"
+    assert kwargs["birth_city"] == "Busan"
+    assert kwargs["target_year"] == 2028
+    assert kwargs["lang"] == "ko"
+    assert kwargs["use_eot"] is False
+    assert structured["status"] == "success"
+    assert "임신" in content[0].text
+
+
+def test_newyear_tool_passes_arguments_through(fake):
+    client = fake()
+    content, structured = call(
+        "newyear",
+        {"birth_date": "1992-07-08", "target_year": 2027, "lang": "en"},
+    )
+    assert client.calls[0][0] == "newyear"
+    assert client.calls[0][1]["target_year"] == 2027
+    assert structured["data"]["summary"]["year_score"] == 70
+
+
+def test_chart_tool_reports_bad_arguments_as_tool_errors(monkeypatch):
+    import httpx
+
+    from bujasaju_mcp.client import BujasajuClient
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    client = BujasajuClient(
+        api_key="bsaju_" + "0" * 32,
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})),
+    )
+    monkeypatch.setattr(server_module, "_client", client)
+    with pytest.raises(ToolError) as info:
+        call("chart", {"birth_date": "15/03/1990"})
+    assert "birth_date" in str(info.value)
 
 
 def test_analyze_tool_reports_api_errors_as_tool_errors(fake):

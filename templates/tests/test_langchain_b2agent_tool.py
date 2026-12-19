@@ -123,7 +123,7 @@ def test_calendar_and_lang_mapping(monkeypatch):
 
 def test_api_error_becomes_agent_readable_text(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(429, json={"status": "error", "code": "sandbox_daily_limit", "message": "5 per day"})
+        return httpx.Response(429, json={"status": "error", "code": "sandbox_daily_limit", "message": "100 per day"})
 
     monkeypatch.setattr(module, "_transport", httpx.MockTransport(handler))
     text = module.bujasaju_personality_profile(

@@ -103,6 +103,10 @@ def test_readme_carries_the_required_links_and_limits():
     # Honesty rule: computed fields only are deterministic.
     assert "same birth data" in text.lower() or "deterministic" in text.lower()
     assert "reference" in text.lower()
+    # Positioning + free tier that the API actually serves (checked live 2026-12-19).
+    assert "100 calls/day" in text
+    assert "true solar time" in text.lower()
+    assert "chart" in text and "newyear" in text
 
 
 def test_readme_korean_summary_present():
